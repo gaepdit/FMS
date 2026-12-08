@@ -248,15 +248,18 @@
                                 <input type="hidden" asp-for="Spec.Landfills" />
                                 <input type="hidden" asp-for="Spec.Liens" />
                                 <input type="hidden" asp-for="Spec.ISWQS" />
-                                <button id="ExportButton" asp-page-handler="ExportButton"
+                                <button id="ExportButton" asp-page-handler="ExportButton" 
+                                    asp-all-route-data="Model.Spec.AsRouteValues"
                                         class="btn btn-sm btn-outline-primary mb-1 @(Model.ShowExportHSIButton ? "d-none" : "")">
                                     Excel Export
                                 </button>
                                 <button id="ExportHSIButton" asp-page-handler="ExportHSIButton"
+                                    asp-all-route-data="Model.Spec.AsRouteValues"
                                         class="btn btn-sm btn-outline-primary mb-1 @(Model.ShowExportHSIButton ? "" : "d-none")">
                                     Excel Export HSI
                                 </button>
                                 <button id="PendingButton" asp-page-handler="PendingButton"
+                                    asp-all-route-data="Model.Spec.AsRouteValues"
                                         class="btn btn-sm btn-outline-primary mb-1 @(Model.Spec.ShowPendingOnly && Model.ShowPendingOnlyCheckBox ? "" : "d-none")">
                                     Pending Report
                                 </button>
