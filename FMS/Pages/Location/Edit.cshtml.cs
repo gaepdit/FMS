@@ -1,5 +1,6 @@
 using FMS.Domain.Data;
 using FMS.Domain.Dto;
+using FMS.Domain.Entities;
 using FMS.Domain.Entities.Users;
 using FMS.Domain.Repositories;
 using FMS.Helpers;
@@ -82,7 +83,7 @@ namespace FMS.Pages.Location
         public async Task<IActionResult> OnGetPreviewAsync(LocationEditDto location)
         {
             Location = location;
-            Edited = true;
+
             Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
             if (Facility == null)
             {
@@ -104,6 +105,8 @@ namespace FMS.Pages.Location
 
             try
             {
+                Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
+                await GetMapImage(Location);
                 await _repository.UpdateLocationAsync(Location.FacilityId, Location);
             }
             catch (Exception ex)
@@ -119,10 +122,12 @@ namespace FMS.Pages.Location
                 fragment: "TabPages");
         }
 
-        public async Task<IActionResult> OnGetImageAsync(Guid id)
+        public async Task<IActionResult> OnGetImageAsync(Guid id, Guid facilityId, Guid locationClassId, string zoom, string mapType)
         {
-            Facility = await _facilityRepository.GetFacilityAsync(id);
-            var imageFile = await GetMapImage(true);
+            Facility = await _facilityRepository.GetFacilityAsync(facilityId);
+            Location = new LocationEditDto { Id = id, FacilityId = facilityId, LocationClassId = locationClassId, MapZoom = zoom, MapType = mapType };
+
+            var imageFile = await GetMapImage(Location);
 
             if (!string.IsNullOrWhiteSpace(imageFile))
             {
@@ -131,15 +136,13 @@ namespace FMS.Pages.Location
             return null;
         }
 
-        public async Task<string> GetMapImage(bool edited = false)
+        public async Task<string> GetMapImage(LocationEditDto location)
         {
-            bool updateMapProperties = false;
-            if (Location.MapType == null || Location.MapZoom == null)
-            {
-                updateMapProperties = true;
-            }
+            Location = location;
+            Edited = true;
+            bool updateMapProperties = true;
 
-            var MapProps = new MapProperties(Location.Id, Facility.FacilityNumber, Facility.Latitude, Facility.Longitude, Location.MapZoom, Location.MapType, edited, updateMapProperties);
+            var MapProps = new MapProperties(Location.Id, Facility.FacilityNumber, Facility.Latitude, Facility.Longitude, Location.MapZoom, Location.MapType, Edited, updateMapProperties);
 
             return await new MapHelper(_configuration, _repository).GetMapImage(MapProps);
         }

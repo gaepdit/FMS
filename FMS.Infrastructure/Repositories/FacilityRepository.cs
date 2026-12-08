@@ -58,6 +58,20 @@ namespace FMS.Infrastructure.Repositories
                     .Where(e => e.FacilityId == id)
                     .FirstOrDefaultAsync();
                 facility.LocationDetails ??= new Location(facility.Id);
+                if(string.IsNullOrEmpty(facility.LocationDetails.MapType))
+                {
+                    facility.LocationDetails.MapType = "roadmap";
+                    await _context.Locations
+                        .Where(e => e.FacilityId == id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(l => l.MapType, "roadmap"));
+                }
+                if(string.IsNullOrEmpty(facility.LocationDetails.MapZoom))
+                {
+                    facility.LocationDetails.MapZoom = "15";
+                    await _context.Locations
+                        .Where(e => e.FacilityId == id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(l => l.MapZoom, "15"));
+                }
 
                 facility.Parcels = await _context.Parcels
                     .AsNoTracking()
