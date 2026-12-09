@@ -1,9 +1,8 @@
+using Awazira.Pdf.Document;
+using Awazira.Pdf.Forms;
 using ClosedXML.Excel;
 using FMS.Domain.Dto;
 using FMS.Domain.Services;
-using Spire.Pdf;
-using Spire.Pdf.Fields;
-using Spire.Pdf.Widget;
 
 namespace FMS
 {
@@ -633,32 +632,23 @@ namespace FMS
             IEnumerable<RetentionRecordDetailDto> list, UserView currentUser, int maxCol = 18,
             string blankFilePath = "./Helpers/BlankRequestForm.pdf")
         {
-            PdfDocument mainDoc = new();
-            // break the list into chunks of 18 elements
-            var smallerLists = list.Chunk(maxCol);
-            // need to create a list to keep all object references.
-            // declare a variable inside the scope will not work
+            // break the list into chunks of maxCol elements, one filled form per chunk
             List<PdfDocument> pdfDocuments = new();
-            foreach (var smallerList in smallerLists)
+            try
             {
-                PdfDocument currDocument = GeneratePdfPage(smallerList, currentUser, maxCol, blankFilePath);
-                pdfDocuments.Add(currDocument);
+                foreach (var smallerList in list.Chunk(maxCol))
+                    pdfDocuments.Add(GeneratePdfPage(smallerList, currentUser, maxCol, blankFilePath));
+
+                // Merge the filled forms. Fields with the same name are renamed per page,
+                // so that every page keeps its own values.
+                using PdfDocument mainDoc = PdfDocument.Merge(pdfDocuments);
+                return mainDoc.ToArray();
             }
-
-            // add all of the pages to the main document
-            foreach (var pdfDocument in pdfDocuments)
-                mainDoc.AppendPage(pdfDocument);
-
-            // Creates a new Memory stream
-            MemoryStream stream = new();
-            // Saves the document as stream
-            mainDoc.SaveToStream(stream, FileFormat.PDF);
-            // dispose all of the pages
-            foreach (var pdfDocument in pdfDocuments)
-                pdfDocument.Close();
-            mainDoc.Close();
-            // Converts the PdfDocument object to byte form.
-            return stream.ToArray();
+            finally
+            {
+                foreach (var pdfDocument in pdfDocuments)
+                    pdfDocument.Dispose();
+            }
         }
 
         /// <summary>
@@ -676,17 +666,10 @@ namespace FMS
         {
             if (smallerList.Length > maxCol)
                 throw new ArgumentException("The input list's length should not exceed " + maxCol);
-            PdfDocument currDocument = new();
-            currDocument.LoadFromFile(blankFilePath);
+            PdfDocument currDocument = PdfDocument.Open(blankFilePath);
             Dictionary<string, string> dictionaryTextbox = GenerateRetentionRecordDictionary(smallerList, currentUser);
-            // iterate through all user fill-able widget
-            PdfFormWidget formWidget = (PdfFormWidget)currDocument.Form;
-            foreach (PdfField field in formWidget.FieldsWidget.List)
-            {
-                //Fill the data for Text Box field
-                if (field is PdfTextBoxFieldWidget textBoxField && dictionaryTextbox.ContainsKey(textBoxField.Name))
-                    textBoxField.Text = dictionaryTextbox[textBoxField.Name];
-            }
+            // fill the text box fields whose names are in the dictionary
+            currDocument.Form.Fill(dictionaryTextbox);
 
             return currDocument;
         }

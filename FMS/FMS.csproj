@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" />
-    <PackageReference Include="FreeSpire.PDF" />
+    <PackageReference Include="Awazira.Pdf" />
     <PackageReference Include="JetBrains.Annotations" />
     <PackageReference Include="LigerShark.WebOptimizer.Core" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
