@@ -540,8 +540,6 @@ Model.FacilityDetail.FacilityStatus.Name == "Event Tracking On")))
                                 </div>
                             </div>
                             <div class="col-3">
-                                @* <img src="?handler=Image&id=@Model.FacilityId" asp-append-version="true" alt="Site Map for @Model.FacilityDetail.Name" height="250" width="250" /> *@
-
                                 <img src="@Url.Page("Details", "Image", new
                                     {
                                         id = Model.FacilityDetail.Id
@@ -1305,9 +1303,9 @@ Model.FacilityDetail.FacilityStatus.Name == "Event Tracking On")))
                             <dd class="col-sm-10 pt-3">
                                 <textarea readonly enabled="false" class="form-control" rows="3" id="ReportComments">@Html.DisplayFor(model => model.FacilityDetail.StatusDetails.ReportComments)</textarea>
                             </dd>
-                            <div>
-                                <hr />
-                            </div>
+                        </dl>
+                        <hr />
+                        <dl class="row">
                             <dt class="col-sm-3">
                                 @Html.DisplayNameFor(model => model.FacilityDetail.StatusDetails.SourceStatus)
                                 <button id="SourceStatus-help-button"

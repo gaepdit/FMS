@@ -26,8 +26,6 @@ namespace FMS.Pages.Reporting.SiteSummary
             _locationRepository = locationRepository;
         }
 
-        //public string GoogleMapsApiKey => _configuration["GoogleMapSettings:ApiKey"] ?? string.Empty;
-
         [BindProperty]
         public SiteSummaryQuerySpec Spec { get; set; }
 
@@ -64,32 +62,6 @@ namespace FMS.Pages.Reporting.SiteSummary
 
             return Page();
         }
-
-        //public string GetGoogleMapsUrl(SiteSummaryReportDto facility)
-        //{
-        //    if (facility.Latitude != 0 && facility.Longitude != 0 && facility.LocationDetails != null)
-        //    {
-        //        return
-        //            $"https://maps.googleapis.com/maps/api/staticmap?center={facility.Latitude},{facility.Longitude}&zoom={facility.LocationDetails?.MapZoom}&size=250x250&markers=color:red|{facility.Latitude},{facility.Longitude}&maptype=roadmap&key={GoogleMapsApiKey}&style=feature:poi|visibility:off";
-        //    }
-        //    return null;
-        //}
-
-        //public async Task<IActionResult> OnGetImageAsync(string hsiId)
-        //{
-        //    Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
-        //    Response.Headers.Pragma = "no-cache";
-        //    Response.Headers.Expires = "0";
-
-        //    Report = await _repository.GetSingleFacilitySiteSummaryDtoAsync(hsiId);
-        //    var imageFile = await GetMapImage(Report);
-
-        //    if (!string.IsNullOrWhiteSpace(imageFile))
-        //    {
-        //        return PhysicalFile(imageFile, "image/png");
-        //    }
-        //    return null;
-        //}
 
         public async Task<IActionResult> OnGetMapImageAsync(string hsiId)
         {

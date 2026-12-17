@@ -42,7 +42,6 @@
                 </div>
             </div>
             <div class="col-3">
-                @* <img src="?handler=Image&id=@Model.Location.FacilityId" alt="Site Map for @Model.Facility.Name" height="250" width="250" /> *@
                 <img src="@Url.Page("./Edit", "Image", new { Id = Model.Location.Id, facilityId = Model.Location.FacilityId, locationClassId = Model.Location.LocationClassId, zoom = Model.Location.MapZoom, mapType = Model.Location.MapType })"
                      alt="Site Map for @Model.Facility.Name"
                      height="250"
