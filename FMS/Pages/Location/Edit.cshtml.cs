@@ -1,6 +1,5 @@
 using FMS.Domain.Data;
 using FMS.Domain.Dto;
-using FMS.Domain.Entities;
 using FMS.Domain.Entities.Users;
 using FMS.Domain.Repositories;
 using FMS.Helpers;
@@ -69,7 +68,7 @@ namespace FMS.Pages.Location
                 }
             }
 
-            Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
+            Facility = await _facilityRepository.GetFacilityForLocationAsync(Location.FacilityId);
             if (Facility == null)
             {
                 return NotFound();
@@ -84,7 +83,7 @@ namespace FMS.Pages.Location
         {
             Location = location;
 
-            Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
+            Facility = await _facilityRepository.GetFacilityForLocationAsync(Location.FacilityId);
             if (Facility == null)
             {
                 return NotFound();
@@ -105,7 +104,7 @@ namespace FMS.Pages.Location
 
             try
             {
-                Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
+                Facility = await _facilityRepository.GetFacilityForLocationAsync(Location.FacilityId);
                 await GetMapImage(Location);
                 await _repository.UpdateLocationAsync(Location.FacilityId, Location);
             }
@@ -124,7 +123,7 @@ namespace FMS.Pages.Location
 
         public async Task<IActionResult> OnGetImageAsync(Guid id, Guid facilityId, Guid locationClassId, string zoom, string mapType)
         {
-            Facility = await _facilityRepository.GetFacilityAsync(facilityId);
+            Facility = await _facilityRepository.GetFacilityForLocationAsync(facilityId);
             Location = new LocationEditDto { Id = id, FacilityId = facilityId, LocationClassId = locationClassId, MapZoom = zoom, MapType = mapType };
 
             var imageFile = await GetMapImage(Location);
@@ -151,45 +150,5 @@ namespace FMS.Pages.Location
         {
             Classes = await _listHelper.LocationClassesSelectListAsync();
         }
-
-        //public async Task<IActionResult> OnGetMapImageAsync(Guid id, bool edited = false)
-        //{
-        //    var location = await _repository.GetLocationByFacilityIdAsync(id);
-
-        //    if (location == null)
-        //        return NotFound();
-
-        //    var facility = await _facilityRepository.GetFacilityAsync(id);
-
-        //    if (facility == null)
-        //        return NotFound();
-
-        //    var mapProps = new MapProperties(
-        //        facility.FacilityNumber,
-        //        facility.Latitude,
-        //        facility.Longitude,
-        //        location.MapZoom,
-        //        location.MapType,
-        //        edited,
-        //        updateMapProperties);
-
-        //    var mapHelper = new MapHelper(_configuration, _repository);
-
-        //    var imagePath = mapHelper.GetStoredMapImagePath(mapProps);
-
-        //    if (!System.IO.File.Exists(imagePath) || edited)
-        //    {
-        //        var success = await mapHelper.SaveStoredMapImage(mapProps);
-
-        //        if (!success)
-        //            return NotFound("Unable to generate map image.");
-        //    }
-
-        //    if (!System.IO.File.Exists(imagePath))
-        //        return NotFound();
-
-        //    return PhysicalFile(imagePath, "image/png");
-        //}
-
     }
 }

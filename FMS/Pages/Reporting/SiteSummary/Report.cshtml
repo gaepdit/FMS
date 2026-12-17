@@ -100,7 +100,14 @@ else
                     </div>
                 </div>
                 <div>
-                    <img class="sitemap" src="@Model.GetMapImage(report)" alt="Site Map for @report.Name" />
+                    @* <img class="sitemap" src="@Model.OnGetMapImageAsync(report.FacilityNumber)" alt="Site Map for @report.Name" /> *@
+                    <img src="@Url.Page("Report", "MapImage", new
+                        {
+                            hsiId = Model.Report.FacilityNumber,
+                            v = DateTime.UtcNow.Ticks
+                        })"
+                        asp-append-version="true"
+                        alt="Site Map for @Model.Report.Name" />
                 </div>
             </div>
             @if(Model.HasSublistedParcels(report))

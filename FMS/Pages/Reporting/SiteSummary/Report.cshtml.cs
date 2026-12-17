@@ -1,9 +1,12 @@
+using DocumentFormat.OpenXml.Office2010.Excel;
+using DocumentFormat.OpenXml.Vml;
 using FMS.Domain.Dto;
 using FMS.Domain.Repositories;
 using FMS.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using NUglify.Helpers;
 
 namespace FMS.Pages.Reporting.SiteSummary
 {
@@ -14,14 +17,16 @@ namespace FMS.Pages.Reporting.SiteSummary
         private readonly IConfiguration _configuration;
         private readonly ILocationRepository _locationRepository;
 
-        public ReportModel(IReportingRepository repository, IConfiguration configuration, ILocationRepository locationRepository)
+        public ReportModel(IReportingRepository repository,
+                           IConfiguration configuration,
+                           ILocationRepository locationRepository)
         {
             _repository = repository;
             _configuration = configuration;
             _locationRepository = locationRepository;
         }
 
-        public string GoogleMapsApiKey => _configuration["GoogleMapSettings:ApiKey"] ?? string.Empty;
+        //public string GoogleMapsApiKey => _configuration["GoogleMapSettings:ApiKey"] ?? string.Empty;
 
         [BindProperty]
         public SiteSummaryQuerySpec Spec { get; set; }
@@ -70,13 +75,46 @@ namespace FMS.Pages.Reporting.SiteSummary
         //    return null;
         //}
 
-        public async Task<string> GetMapImage(SiteSummaryReportDto facility)
+        //public async Task<IActionResult> OnGetImageAsync(string hsiId)
+        //{
+        //    Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
+        //    Response.Headers.Pragma = "no-cache";
+        //    Response.Headers.Expires = "0";
+
+        //    Report = await _repository.GetSingleFacilitySiteSummaryDtoAsync(hsiId);
+        //    var imageFile = await GetMapImage(Report);
+
+        //    if (!string.IsNullOrWhiteSpace(imageFile))
+        //    {
+        //        return PhysicalFile(imageFile, "image/png");
+        //    }
+        //    return null;
+        //}
+
+        public async Task<IActionResult> OnGetMapImageAsync(string hsiId)
+        {
+            Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
+            Response.Headers.Pragma = "no-cache";
+            Response.Headers.Expires = "0";
+
+            var facility = await _repository.GetSingleFacilitySiteSummaryDtoAsync(hsiId);
+            var imageFile = await GetMapImagePath(facility);
+
+            if (!string.IsNullOrWhiteSpace(imageFile))
+            {
+                return PhysicalFile(imageFile, "image/png");
+            }
+            return null;
+        }
+          
+        public async Task<string> GetMapImagePath(SiteSummaryReportDto facility)
         {
             bool updateMapProperties = false;
             if (facility.LocationDetails.MapType == null || facility.LocationDetails.MapZoom == null)
             {
                 updateMapProperties = true;
             }
+
             var MapProps = new MapProperties(facility.LocationDetails.Id, facility.FacilityNumber, facility.Latitude, facility.Longitude, facility.LocationDetails.MapZoom, facility.LocationDetails.MapType, false, updateMapProperties);
 
             return await new MapHelper(_configuration, _locationRepository).GetMapImage(MapProps);

@@ -20,7 +20,7 @@ namespace FMS.Pages.Facilities
 
         private readonly IFacilityRepository _repository;
         private readonly IEventRepository _eventRepository;
-        private readonly ILocationRepository _locationRepository;
+        private readonly ILocationRepository _locationRepository; 
         private readonly IConfiguration _configuration;
         private readonly IUserService _userService;
         public DetailsModel(IFacilityRepository repository,
@@ -256,7 +256,11 @@ namespace FMS.Pages.Facilities
 
         public async Task<IActionResult> OnGetImageAsync(Guid id)
         {
-            FacilityDetail = await _repository.GetFacilityAsync(id);
+            Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
+            Response.Headers.Pragma = "no-cache";
+            Response.Headers.Expires = "0";
+
+            FacilityDetail = await _repository.GetFacilityForLocationAsync(id);
             var imageFile = await GetMapImage(FacilityDetail);
 
             if (!string.IsNullOrWhiteSpace(imageFile))
