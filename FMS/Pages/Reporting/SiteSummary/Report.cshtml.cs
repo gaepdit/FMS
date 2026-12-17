@@ -1,12 +1,9 @@
-using DocumentFormat.OpenXml.Office2010.Excel;
-using DocumentFormat.OpenXml.Vml;
 using FMS.Domain.Dto;
 using FMS.Domain.Repositories;
 using FMS.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using NUglify.Helpers;
 
 namespace FMS.Pages.Reporting.SiteSummary
 {
@@ -82,12 +79,22 @@ namespace FMS.Pages.Reporting.SiteSummary
         public async Task<string> GetMapImagePath(SiteSummaryReportDto facility)
         {
             bool updateMapProperties = false;
-            if (facility.LocationDetails.MapType == null || facility.LocationDetails.MapZoom == null)
+            bool edited = false;
+            if (facility.LocationDetails.MapType == null)
             {
+                facility.LocationDetails.MapType = "roadmap";
                 updateMapProperties = true;
+                edited = true;
             }
 
-            var MapProps = new MapProperties(facility.LocationDetails.Id, facility.FacilityNumber, facility.Latitude, facility.Longitude, facility.LocationDetails.MapZoom, facility.LocationDetails.MapType, false, updateMapProperties);
+            if (facility.LocationDetails.MapZoom == null)
+            {
+                facility.LocationDetails.MapZoom = "15";
+                updateMapProperties = true;
+                edited = true;
+            }
+
+            var MapProps = new MapProperties(facility.LocationDetails.Id, facility.FacilityNumber, facility.Latitude, facility.Longitude, facility.LocationDetails.MapZoom, facility.LocationDetails.MapType, edited, updateMapProperties);
 
             return await new MapHelper(_configuration, _locationRepository).GetMapImage(MapProps);
         }
