@@ -65,9 +65,17 @@ namespace FMS.Pages.Reporting.SiteSummary
             Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
             Response.Headers.Pragma = "no-cache";
             Response.Headers.Expires = "0";
-
+            
+            bool edited = false;
             var facility = await _repository.GetSingleFacilitySiteSummaryDtoAsync(hsiId);
-            var imageFile = await GetMapImagePath(facility);
+            if (facility.LocationDetails == null)
+            {
+                edited = true;
+                Domain.Entities.Location location = new(facility.Id);
+                facility.LocationDetails = location;
+            }
+
+            var imageFile = await GetMapImagePath(facility, edited);
 
             if (!string.IsNullOrWhiteSpace(imageFile))
             {
@@ -76,10 +84,9 @@ namespace FMS.Pages.Reporting.SiteSummary
             return null;
         }
           
-        public async Task<string> GetMapImagePath(SiteSummaryReportDto facility)
+        public async Task<string> GetMapImagePath(SiteSummaryReportDto facility,bool edited)
         {
             bool updateMapProperties = false;
-            bool edited = false;
             if (facility.LocationDetails.MapType == null)
             {
                 facility.LocationDetails.MapType = "roadmap";
