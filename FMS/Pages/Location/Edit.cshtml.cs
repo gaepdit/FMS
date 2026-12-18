@@ -2,6 +2,7 @@ using FMS.Domain.Data;
 using FMS.Domain.Dto;
 using FMS.Domain.Entities.Users;
 using FMS.Domain.Repositories;
+using FMS.Helpers;
 using FMS.Platform.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,15 +31,16 @@ namespace FMS.Pages.Location
             _configuration = configuration;
         }
 
-        public string GoogleMapsApiKey => _configuration["GoogleMapSettings:ApiKey"] ?? string.Empty;
-
-        [BindProperty]
+        [BindProperty(SupportsGet = true)]
         public LocationEditDto Location { get; set; }
 
         public FacilityDetailDto Facility { get; set; }
 
         [BindProperty]
         public Guid Id { get; set; }
+
+        [BindProperty(SupportsGet = true)]
+        public bool Edited { get; set; } 
 
         public SelectList Classes { get; set; }
         public SelectList MapTypes => new(Data.MapTypes);
@@ -66,7 +68,7 @@ namespace FMS.Pages.Location
                 }
             }
 
-            Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
+            Facility = await _facilityRepository.GetFacilityForLocationAsync(Location.FacilityId);
             if (Facility == null)
             {
                 return NotFound();
@@ -81,7 +83,7 @@ namespace FMS.Pages.Location
         {
             Location = location;
 
-            Facility = await _facilityRepository.GetFacilityAsync(Location.FacilityId);
+            Facility = await _facilityRepository.GetFacilityForLocationAsync(Location.FacilityId);
             if (Facility == null)
             {
                 return NotFound();
@@ -102,6 +104,8 @@ namespace FMS.Pages.Location
 
             try
             {
+                Facility = await _facilityRepository.GetFacilityForLocationAsync(Location.FacilityId);
+                await GetMapImage(Location);
                 await _repository.UpdateLocationAsync(Location.FacilityId, Location);
             }
             catch (Exception ex)
@@ -117,20 +121,34 @@ namespace FMS.Pages.Location
                 fragment: "TabPages");
         }
 
+        public async Task<IActionResult> OnGetImageAsync(Guid id, Guid facilityId, Guid locationClassId, string zoom, string mapType)
+        {
+            Facility = await _facilityRepository.GetFacilityForLocationAsync(facilityId);
+            Location = new LocationEditDto { Id = id, FacilityId = facilityId, LocationClassId = locationClassId, MapZoom = zoom, MapType = mapType };
+
+            var imageFile = await GetMapImage(Location);
+
+            if (!string.IsNullOrWhiteSpace(imageFile))
+            {
+                return PhysicalFile(imageFile, "image/png");
+            }
+            return null;
+        }
+
+        public async Task<string> GetMapImage(LocationEditDto location)
+        {
+            Location = location;
+            Edited = true;
+            bool updateMapProperties = true;
+
+            var MapProps = new MapProperties(Location.Id, Facility.FacilityNumber, Facility.Latitude, Facility.Longitude, Location.MapZoom, Location.MapType, Edited, updateMapProperties);
+
+            return await new MapHelper(_configuration, _repository).GetMapImage(MapProps);
+        }
+
         private async Task PopulateSelectsAsync()
         {
             Classes = await _listHelper.LocationClassesSelectListAsync();
-        }
-
-        public string GetGoogleMapsUrl(FacilityDetailDto facility)
-        {
-            if (facility.Latitude != 0 && facility.Longitude != 0)
-            {
-                return
-                    $"https://maps.googleapis.com/maps/api/staticmap?center={facility.Latitude},{facility.Longitude}&zoom={Location.MapZoom}&size=250x250&markers=color:red|{facility.Latitude},{facility.Longitude}&maptype={Location.MapType}&key={GoogleMapsApiKey}&style=feature:poi|visibility:off";
-            }
-
-            return null;
         }
     }
 }

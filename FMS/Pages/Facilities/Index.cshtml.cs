@@ -109,10 +109,14 @@ namespace FMS.Pages.Facilities
             return Page();
         }
 
-        public async Task<IActionResult> OnPostExportButtonAsync()
+        public async Task<IActionResult> OnPostExportButtonAsync(FacilitySpec spec)
         {
             var fileName = $"FMS_Facility_export_{DateTime.Now:yyyy-MM-dd-HH-mm-ss.FFF}.xlsx";
-
+            if (!spec.FirstPass && !string.IsNullOrEmpty(Request.Query["FacilityTypeId"]))
+            {
+                spec.FacilityTypeId = JsonSerializer.Deserialize<List<Guid>>(Request.Query["FacilityTypeId"].ToString());
+            }
+            Spec = spec;
             // "FacilityReportList" Detailed Facility List to go to a report
             IReadOnlyList<FacilityDetailDto> facilityReportList = await _repository.GetFacilityDetailListAsync(Spec);
 
@@ -121,10 +125,14 @@ namespace FMS.Pages.Facilities
             return File(facilityDetailList.ExportExcelAsByteArray(ExportHelper.ReportType.Normal), "application/vnd.ms-excel", fileName);
         }
 
-        public async Task<IActionResult> OnPostExportHSIButtonAsync()
+        public async Task<IActionResult> OnPostExportHSIButtonAsync(FacilitySpec spec)
         {
             var fileName = $"FMS_Facility_export_{DateTime.Now:yyyy-MM-dd-HH-mm-ss.FFF}.xlsx";
-
+            if (!spec.FirstPass && !string.IsNullOrEmpty(Request.Query["FacilityTypeId"]))
+            {
+                spec.FacilityTypeId = JsonSerializer.Deserialize<List<Guid>>(Request.Query["FacilityTypeId"].ToString());
+            }
+            Spec = spec;
             // "FacilityReportList" Detailed Facility List to go to a report
             IReadOnlyList<FacilityDetailDto> facilityReportList = await _repository.GetFacilityDetailListAsync(Spec, true);
 
@@ -133,9 +141,14 @@ namespace FMS.Pages.Facilities
             return File(facilityDetailList.ExportExcelAsByteArray(ExportHelper.ReportType.Normal), "application/vnd.ms-excel", fileName);
         }
 
-        public async Task<IActionResult> OnPostPendingButtonAsync()
+        public async Task<IActionResult> OnPostPendingButtonAsync(FacilitySpec spec)
         {
             var fileName = $"FMS_PendingRN_export_{DateTime.Now:yyyy-MM-dd-HH-mm-ss.FFF}.xlsx";
+            if (!spec.FirstPass && !string.IsNullOrEmpty(Request.Query["FacilityTypeId"]))
+            {
+                spec.FacilityTypeId = JsonSerializer.Deserialize<List<Guid>>(Request.Query["FacilityTypeId"].ToString());
+            }
+            Spec = spec;
             // "FacilityPendingList" Detailed Facility List to go to a report
             // sorted by Received Date
             IReadOnlyList<FacilityDetailDto> facilityReportList = await _repository.GetFacilityDetailListAsync(Spec);
