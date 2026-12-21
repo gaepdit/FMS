@@ -21,6 +21,33 @@ namespace FMS.Infrastructure.Repositories
         public Task<bool> FacilityExistsAsync(Guid id) =>
             _context.Facilities.AnyAsync(e => e.Id == id);
 
+        public async Task<FacilityDetailDto> GetFacilityForLocationAsync(Guid id)
+        {
+            var facility = await _context.Facilities.AsNoTracking()
+                .Include(e => e.County)
+                .Include(e => e.FacilityStatus)
+                .Include(e => e.FacilityType)
+                .Include(e => e.BudgetCode)
+                .Include(e => e.OrganizationalUnit)
+                .Include(e => e.ComplianceOfficer)
+                .Include(e => e.File)
+                .Include(e => e.RetentionRecords)
+                .SingleOrDefaultAsync(e => e.Id == id);
+
+            if (facility == null) return null;
+            
+            facility.LocationDetails = await _context.Locations
+                    .AsNoTracking()
+                    .Include(e => e.LocationClass)
+                    .Where(e => e.FacilityId == id)
+                    .FirstOrDefaultAsync();
+            facility.LocationDetails ??= new Location(facility.Id);
+
+            var facilityDetail = new FacilityDetailDto(facility);
+
+            return facilityDetail;
+        }
+
         public async Task<FacilityDetailDto> GetFacilityAsync(Guid id)
         {
             var facility = await _context.Facilities.AsNoTracking()
@@ -58,6 +85,20 @@ namespace FMS.Infrastructure.Repositories
                     .Where(e => e.FacilityId == id)
                     .FirstOrDefaultAsync();
                 facility.LocationDetails ??= new Location(facility.Id);
+                if (string.IsNullOrEmpty(facility.LocationDetails.MapType))
+                {
+                    facility.LocationDetails.MapType = "roadmap";
+                    await _context.Locations
+                        .Where(e => e.FacilityId == id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(l => l.MapType, "roadmap"));
+                }
+                if (string.IsNullOrEmpty(facility.LocationDetails.MapZoom))
+                {
+                    facility.LocationDetails.MapZoom = "15";
+                    await _context.Locations
+                        .Where(e => e.FacilityId == id)
+                        .ExecuteUpdateAsync(e => e.SetProperty(l => l.MapZoom, "15"));
+                }
 
                 facility.Parcels = await _context.Parcels
                     .AsNoTracking()

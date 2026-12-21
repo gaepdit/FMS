@@ -12,14 +12,16 @@ namespace FMS.Pages.Reporting.SiteSummary
     {
         private readonly IReportingRepository _repository;
         private readonly IConfiguration _configuration;
+        private readonly ILocationRepository _locationRepository;
 
-        public ReportModel(IReportingRepository repository, IConfiguration configuration)
+        public ReportModel(IReportingRepository repository,
+                           IConfiguration configuration,
+                           ILocationRepository locationRepository)
         {
             _repository = repository;
             _configuration = configuration;
+            _locationRepository = locationRepository;
         }
-
-        public string GoogleMapsApiKey => _configuration["GoogleMapSettings:ApiKey"] ?? string.Empty;
 
         [BindProperty]
         public SiteSummaryQuerySpec Spec { get; set; }
@@ -58,14 +60,50 @@ namespace FMS.Pages.Reporting.SiteSummary
             return Page();
         }
 
-        public string GetGoogleMapsUrl(SiteSummaryReportDto facility)
+        public async Task<IActionResult> OnGetMapImageAsync(string hsiId)
         {
-            if (facility.Latitude != 0 && facility.Longitude != 0 && facility.LocationDetails != null)
+            Response.Headers.CacheControl = "no-store, no-cache, must-revalidate, max-age=0";
+            Response.Headers.Pragma = "no-cache";
+            Response.Headers.Expires = "0";
+            
+            bool edited = false;
+            var facility = await _repository.GetSingleFacilitySiteSummaryDtoAsync(hsiId);
+            if (facility.LocationDetails == null)
             {
-                return
-                    $"https://maps.googleapis.com/maps/api/staticmap?center={facility.Latitude},{facility.Longitude}&zoom={facility.LocationDetails?.MapZoom}&size=250x250&markers=color:red|{facility.Latitude},{facility.Longitude}&maptype=roadmap&key={GoogleMapsApiKey}&style=feature:poi|visibility:off";
+                edited = true;
+                Domain.Entities.Location location = new(facility.Id);
+                facility.LocationDetails = location;
+            }
+
+            var imageFile = await GetMapImagePath(facility, edited);
+
+            if (!string.IsNullOrWhiteSpace(imageFile))
+            {
+                return PhysicalFile(imageFile, "image/png");
             }
             return null;
+        }
+          
+        public async Task<string> GetMapImagePath(SiteSummaryReportDto facility,bool edited)
+        {
+            bool updateMapProperties = false;
+            if (facility.LocationDetails.MapType == null)
+            {
+                facility.LocationDetails.MapType = "roadmap";
+                updateMapProperties = true;
+                edited = true;
+            }
+
+            if (facility.LocationDetails.MapZoom == null)
+            {
+                facility.LocationDetails.MapZoom = "15";
+                updateMapProperties = true;
+                edited = true;
+            }
+
+            var MapProps = new MapProperties(facility.LocationDetails.Id, facility.FacilityNumber, facility.Latitude, facility.Longitude, facility.LocationDetails.MapZoom, facility.LocationDetails.MapType, edited, updateMapProperties);
+
+            return await new MapHelper(_configuration, _locationRepository).GetMapImage(MapProps);
         }
 
         public string GetStatusLanguage(SiteSummaryReportDto facility) =>
